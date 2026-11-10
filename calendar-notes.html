@@ -1,0 +1,819 @@
+<title>Kalendár Poznámky</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: single-column app with modal overlay for note entry */
+:root {
+  --bg: #f8f7f4;
+  --bg-card: #ffffff;
+  --fg: #1a1a2e;
+  --fg-muted: #6b7280;
+  --accent: #3b5bdb;
+  --accent-light: #dbe4ff;
+  --accent-hover: #2b4acb;
+  --today: #ff6b35;
+  --today-light: #fff0eb;
+  --border: #e5e7eb;
+  --danger: #e03131;
+  --success: #2f9e44;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --radius: 12px;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0f1a;
+    --bg-card: #1a1a2e;
+    --fg: #e8e8f0;
+    --fg-muted: #9ca3af;
+    --accent: #5c7cfa;
+    --accent-light: #1e2a4a;
+    --accent-hover: #748ffc;
+    --today: #ff8c5a;
+    --today-light: #2a1a10;
+    --border: #2d2d44;
+    --shadow: 0 2px 12px rgba(0,0,0,0.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0f1a;
+  --bg-card: #1a1a2e;
+  --fg: #e8e8f0;
+  --fg-muted: #9ca3af;
+  --accent: #5c7cfa;
+  --accent-light: #1e2a4a;
+  --accent-hover: #748ffc;
+  --today: #ff8c5a;
+  --today-light: #2a1a10;
+  --border: #2d2d44;
+  --shadow: 0 2px 12px rgba(0,0,0,0.3);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+  line-height: 1.5;
+}
+
+.app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding-top: 20px;
+  padding-bottom: 100px;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+.header h1 {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.header p {
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+/* Month nav */
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding: 0 4px;
+}
+.month-nav h2 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.month-nav button {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.month-nav button:hover { background: var(--accent-light); }
+.btn-today {
+  background: var(--accent) !important;
+  color: #fff !important;
+  border: none !important;
+  font-size: 0.75rem !important;
+  width: auto !important;
+  padding: 0 14px !important;
+  border-radius: 18px !important;
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+.btn-today:hover { background: var(--accent-hover) !important; }
+
+/* Calendar grid */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 24px;
+}
+.cal-day-name {
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 6px 0;
+}
+.cal-cell {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  position: relative;
+  transition: background 0.15s, transform 0.1s;
+  font-variant-numeric: tabular-nums;
+}
+.cal-cell:hover { background: var(--accent-light); transform: scale(1.05); }
+.cal-cell.empty { cursor: default; }
+.cal-cell.empty:hover { background: transparent; transform: none; }
+.cal-cell.today {
+  background: var(--today-light);
+  color: var(--today);
+  font-weight: 700;
+}
+.cal-cell.selected {
+  background: var(--accent);
+  color: #fff;
+}
+.cal-cell .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  position: absolute;
+  bottom: 4px;
+}
+.cal-cell.today .dot { background: var(--today); }
+.cal-cell.selected .dot { background: rgba(255,255,255,0.8); }
+.cal-cell .alert-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--danger);
+  position: absolute;
+  bottom: 4px;
+  right: calc(50% - 7px);
+  animation: pulse 2s infinite;
+}
+.cal-cell .dot + .alert-dot { right: calc(50% - 8px); }
+.cal-cell .dot:has(+ .alert-dot) { left: calc(50% - 8px); right: auto; }
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* Notes section */
+.notes-section {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.notes-section h3 {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.notes-section h3 .date-label {
+  color: var(--accent);
+}
+
+/* Note input area */
+.note-input-area {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.note-textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  background: var(--bg);
+  color: var(--fg);
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.note-textarea:focus { border-color: var(--accent); }
+.note-textarea::placeholder { color: var(--fg-muted); }
+
+.input-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.time-input {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  background: var(--bg);
+  color: var(--fg);
+  outline: none;
+  width: 130px;
+}
+.time-input:focus { border-color: var(--accent); }
+
+.btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-voice {
+  background: var(--danger);
+  color: #fff;
+  position: relative;
+}
+.btn-voice.listening {
+  animation: voicePulse 1s infinite;
+}
+@keyframes voicePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(224,49,49,0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(224,49,49,0); }
+}
+.btn-secondary {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+.btn-delete {
+  background: transparent;
+  color: var(--danger);
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+
+/* Note list */
+.note-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.note-item {
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 8px;
+  border-left: 3px solid var(--accent);
+  position: relative;
+}
+.note-item.has-alert {
+  border-left-color: var(--today);
+}
+.note-text {
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.note-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--fg-muted);
+}
+.note-alert-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--today-light);
+  color: var(--today);
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+  padding: 20px 0;
+}
+
+/* Alert notification overlay */
+.alert-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: max(16px, env(safe-area-inset-left, 0px));
+}
+.alert-overlay[hidden] { display: none !important; }
+.alert-box {
+  background: var(--bg-card);
+  border-radius: 16px;
+  padding: 32px 24px;
+  max-width: 360px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.25);
+  animation: alertIn 0.3s ease;
+}
+@keyframes alertIn {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.alert-icon {
+  font-size: 3rem;
+  margin-bottom: 12px;
+}
+.alert-box h3 {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  margin-bottom: 8px;
+}
+.alert-box p {
+  font-size: 0.9rem;
+  color: var(--fg-muted);
+  margin-bottom: 6px;
+}
+.alert-box .alert-note-text {
+  font-size: 1rem;
+  color: var(--fg);
+  font-weight: 500;
+  margin: 12px 0;
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.alert-dismiss {
+  margin-top: 16px;
+  padding: 10px 32px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Voice status */
+.voice-status {
+  font-size: 0.78rem;
+  color: var(--danger);
+  font-weight: 500;
+  min-height: 1.2em;
+}
+
+/* Sound enable banner */
+.sound-banner {
+  background: var(--accent-light);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+.sound-banner span { color: var(--fg); }
+.sound-banner[hidden] { display: none !important; }
+</style>
+
+<div class="app">
+  <div class="header">
+    <h1>Kalendár s Poznámkami</h1>
+    <p>Pridajte poznámky, nastavte upozornenia, diktujte hlasom</p>
+  </div>
+
+  <div class="sound-banner" id="soundBanner" hidden>
+    <span>Kliknite pre povolenie zvukových upozornení</span>
+    <button class="btn btn-primary" onclick="enableSound()" style="font-size:0.78rem;padding:6px 12px">Povoliť zvuk</button>
+  </div>
+
+  <div class="month-nav">
+    <button onclick="changeMonth(-1)" aria-label="Predchádzajúci mesiac">&#8249;</button>
+    <h2 id="monthLabel"></h2>
+    <button class="btn-today" onclick="goToday()">Dnes</button>
+    <button onclick="changeMonth(1)" aria-label="Nasledujúci mesiac">&#8250;</button>
+  </div>
+
+  <div class="cal-grid" id="calGrid"></div>
+
+  <div class="notes-section" id="notesSection">
+    <h3>Poznámky — <span class="date-label" id="selectedDateLabel"></span></h3>
+
+    <div class="note-input-area">
+      <textarea class="note-textarea" id="noteText" placeholder="Napíšte poznámku alebo použite hlas..." rows="3"></textarea>
+      <div class="input-row">
+        <input type="time" class="time-input" id="alertTime" title="Čas upozornenia">
+        <button class="btn btn-voice" id="voiceBtn" onclick="toggleVoice()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          Hlas
+        </button>
+        <button class="btn btn-primary" onclick="addNote()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Pridať
+        </button>
+      </div>
+      <div class="voice-status" id="voiceStatus"></div>
+    </div>
+
+    <div class="note-list" id="noteList"></div>
+  </div>
+</div>
+
+<div class="alert-overlay" id="alertOverlay" hidden>
+  <div class="alert-box">
+    <div class="alert-icon">&#128276;</div>
+    <h3>Upozornenie!</h3>
+    <p id="alertDateInfo"></p>
+    <div class="alert-note-text" id="alertNoteText"></div>
+    <button class="alert-dismiss" onclick="dismissAlert()">Zavrieť</button>
+  </div>
+</div>
+
+<script>
+const MONTHS_SK = ['Január','Február','Marec','Apríl','Máj','Jún','Júl','August','September','Október','November','December'];
+const DAYS_SK = ['Po','Ut','St','Št','Pi','So','Ne'];
+
+let currentYear, currentMonth, selectedDate;
+let notes = {};
+let audioCtx = null;
+let soundEnabled = false;
+let recognition = null;
+let isListening = false;
+let alertCheckInterval = null;
+let firedAlerts = new Set();
+
+function loadNotes() {
+  try { notes = JSON.parse(localStorage.getItem('cal-notes') || '{}'); } catch { notes = {}; }
+  try {
+    const fired = JSON.parse(localStorage.getItem('cal-fired') || '[]');
+    firedAlerts = new Set(fired);
+  } catch { firedAlerts = new Set(); }
+}
+function saveNotes() {
+  try {
+    localStorage.setItem('cal-notes', JSON.stringify(notes));
+    localStorage.setItem('cal-fired', JSON.stringify([...firedAlerts]));
+  } catch {}
+}
+
+function dateKey(y, m, d) {
+  return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+
+function init() {
+  loadNotes();
+  const now = new Date();
+  currentYear = now.getFullYear();
+  currentMonth = now.getMonth();
+  selectedDate = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+  renderCalendar();
+  renderNotes();
+  startAlertChecker();
+  checkSoundBanner();
+  initVoice();
+}
+
+function checkSoundBanner() {
+  const hasAlerts = Object.values(notes).some(arr => arr.some(n => n.alert));
+  document.getElementById('soundBanner').hidden = soundEnabled || !hasAlerts;
+}
+
+function enableSound() {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    soundEnabled = true;
+    document.getElementById('soundBanner').hidden = true;
+  } catch {}
+}
+
+function playAlertSound() {
+  if (!soundEnabled) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      soundEnabled = true;
+    } catch { return; }
+  }
+  try {
+    const ctx = audioCtx;
+    const now = ctx.currentTime;
+    // Play a pleasant chime sequence
+    [0, 0.15, 0.3, 0.6].forEach((delay, i) => {
+      const freqs = [880, 1108, 1320, 1760];
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freqs[i];
+      gain.gain.setValueAtTime(0, now + delay);
+      gain.gain.linearRampToValueAtTime(0.15, now + delay + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.5);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + delay);
+      osc.stop(now + delay + 0.5);
+    });
+  } catch {}
+}
+
+function changeMonth(dir) {
+  currentMonth += dir;
+  if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  renderCalendar();
+}
+
+function goToday() {
+  const now = new Date();
+  currentYear = now.getFullYear();
+  currentMonth = now.getMonth();
+  selectedDate = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+  renderCalendar();
+  renderNotes();
+}
+
+function renderCalendar() {
+  document.getElementById('monthLabel').textContent = `${MONTHS_SK[currentMonth]} ${currentYear}`;
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  DAYS_SK.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'cal-day-name';
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+  const offset = firstDay === 0 ? 6 : firstDay - 1;
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  const today = new Date();
+  const todayKey = dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+
+  for (let i = 0; i < offset; i++) {
+    const el = document.createElement('div');
+    el.className = 'cal-cell empty';
+    grid.appendChild(el);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = dateKey(currentYear, currentMonth, d);
+    const el = document.createElement('div');
+    let cls = 'cal-cell';
+    if (key === todayKey) cls += ' today';
+    if (key === selectedDate) cls += ' selected';
+    el.className = cls;
+    el.textContent = d;
+
+    const dayNotes = notes[key] || [];
+    if (dayNotes.length > 0) {
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      el.appendChild(dot);
+    }
+    if (dayNotes.some(n => n.alert && !firedAlerts.has(n.id))) {
+      const adot = document.createElement('span');
+      adot.className = 'alert-dot';
+      el.appendChild(adot);
+    }
+
+    el.onclick = () => {
+      selectedDate = key;
+      renderCalendar();
+      renderNotes();
+    };
+    grid.appendChild(el);
+  }
+}
+
+function renderNotes() {
+  const parts = selectedDate.split('-');
+  const d = parseInt(parts[2]);
+  const m = parseInt(parts[1]) - 1;
+  document.getElementById('selectedDateLabel').textContent =
+    `${d}. ${MONTHS_SK[m]} ${parts[0]}`;
+
+  const list = document.getElementById('noteList');
+  const dayNotes = notes[selectedDate] || [];
+
+  if (dayNotes.length === 0) {
+    list.innerHTML = '<div class="empty-state">Žiadne poznámky pre tento deň</div>';
+    return;
+  }
+
+  list.innerHTML = dayNotes.map((n, i) => `
+    <div class="note-item ${n.alert ? 'has-alert' : ''}">
+      <div class="note-text">${escHtml(n.text)}</div>
+      <div class="note-meta">
+        <span>${n.time || ''} ${n.alert ? `<span class="note-alert-badge">&#128276; ${n.alert}</span>` : ''}</span>
+        <button class="btn btn-delete" onclick="deleteNote('${selectedDate}', ${i})">Odstrániť</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function addNote() {
+  const text = document.getElementById('noteText').value.trim();
+  if (!text) return;
+  const alertTime = document.getElementById('alertTime').value || '';
+  const now = new Date();
+
+  const note = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    text,
+    time: now.toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' }),
+    alert: alertTime || null,
+    created: now.toISOString()
+  };
+
+  if (!notes[selectedDate]) notes[selectedDate] = [];
+  notes[selectedDate].push(note);
+  saveNotes();
+
+  document.getElementById('noteText').value = '';
+  document.getElementById('alertTime').value = '';
+
+  renderCalendar();
+  renderNotes();
+  checkSoundBanner();
+}
+
+function deleteNote(dateKey, index) {
+  if (notes[dateKey]) {
+    const note = notes[dateKey][index];
+    if (note) firedAlerts.delete(note.id);
+    notes[dateKey].splice(index, 1);
+    if (notes[dateKey].length === 0) delete notes[dateKey];
+    saveNotes();
+    renderCalendar();
+    renderNotes();
+    checkSoundBanner();
+  }
+}
+
+function startAlertChecker() {
+  if (alertCheckInterval) clearInterval(alertCheckInterval);
+  alertCheckInterval = setInterval(checkAlerts, 15000);
+  checkAlerts();
+}
+
+function checkAlerts() {
+  const now = new Date();
+  const todayKey = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+  const currentTime = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  const dayNotes = notes[todayKey] || [];
+  for (const note of dayNotes) {
+    if (note.alert && note.alert <= currentTime && !firedAlerts.has(note.id)) {
+      firedAlerts.add(note.id);
+      saveNotes();
+      showAlertNotification(note, todayKey);
+      break;
+    }
+  }
+}
+
+function showAlertNotification(note, dateKey) {
+  playAlertSound();
+  const parts = dateKey.split('-');
+  const d = parseInt(parts[2]);
+  const m = parseInt(parts[1]) - 1;
+  document.getElementById('alertDateInfo').textContent =
+    `${d}. ${MONTHS_SK[m]} ${parts[0]} o ${note.alert}`;
+  document.getElementById('alertNoteText').textContent = note.text;
+  document.getElementById('alertOverlay').hidden = false;
+}
+
+function dismissAlert() {
+  document.getElementById('alertOverlay').hidden = true;
+}
+
+/* Voice recognition */
+function initVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    document.getElementById('voiceBtn').style.display = 'none';
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = 'sk-SK';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onresult = (e) => {
+    let transcript = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      transcript += e.results[i][0].transcript;
+    }
+    document.getElementById('noteText').value = transcript;
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    document.getElementById('voiceBtn').classList.remove('listening');
+    document.getElementById('voiceStatus').textContent = '';
+  };
+
+  recognition.onerror = (e) => {
+    isListening = false;
+    document.getElementById('voiceBtn').classList.remove('listening');
+    if (e.error === 'not-allowed') {
+      document.getElementById('voiceStatus').textContent = 'Mikrofón nebol povolený';
+    } else {
+      document.getElementById('voiceStatus').textContent = '';
+    }
+  };
+}
+
+function toggleVoice() {
+  if (!recognition) return;
+  if (isListening) {
+    recognition.stop();
+    isListening = false;
+    document.getElementById('voiceBtn').classList.remove('listening');
+    document.getElementById('voiceStatus').textContent = '';
+  } else {
+    if (!soundEnabled) enableSound();
+    try {
+      recognition.start();
+      isListening = true;
+      document.getElementById('voiceBtn').classList.add('listening');
+      document.getElementById('voiceStatus').textContent = 'Počúvam... hovorte teraz';
+    } catch(e) {
+      document.getElementById('voiceStatus').textContent = 'Chyba pri spustení rozpoznávania';
+    }
+  }
+}
+
+init();
+</script>
