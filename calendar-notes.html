@@ -13,6 +13,8 @@
   --accent-hover: #2b4acb;
   --today: #ff6b35;
   --today-light: #fff0eb;
+  --miska: #d6336c;
+  --miska-light: #ffe3ee;
   --border: #e5e7eb;
   --danger: #e03131;
   --success: #2f9e44;
@@ -32,6 +34,8 @@
     --accent-hover: #748ffc;
     --today: #ff8c5a;
     --today-light: #2a1a10;
+    --miska: #f06595;
+    --miska-light: #3a1526;
     --border: #2d2d44;
     --shadow: 0 2px 12px rgba(0,0,0,0.3);
     color-scheme: dark;
@@ -47,6 +51,8 @@
   --accent-hover: #748ffc;
   --today: #ff8c5a;
   --today-light: #2a1a10;
+  --miska: #f06595;
+  --miska-light: #3a1526;
   --border: #2d2d44;
   --shadow: 0 2px 12px rgba(0,0,0,0.3);
   color-scheme: dark;
@@ -173,28 +179,51 @@ body {
   background: var(--accent);
   color: #fff;
 }
-.cal-cell .dot {
-  width: 5px;
-  height: 5px;
+.cal-cell .dots {
+  position: absolute;
+  bottom: 4px;
+  left: 0; right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+.cal-cell .dot, .cal-cell .alert-dot {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--accent);
-  position: absolute;
-  bottom: 4px;
 }
-.cal-cell.today .dot { background: var(--today); }
-.cal-cell.selected .dot { background: rgba(255,255,255,0.8); }
-.cal-cell .alert-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--danger);
-  position: absolute;
-  bottom: 4px;
-  right: calc(50% - 7px);
-  animation: pulse 2s infinite;
+.cal-cell .dot.miska { background: var(--miska); }
+.cal-cell.today .dot:not(.miska) { background: var(--today); }
+.cal-cell.selected .dot:not(.miska) { background: rgba(255,255,255,0.85); }
+.cal-cell.selected .dot.miska { box-shadow: 0 0 0 1.5px #fff; }
+.cal-cell .alert-dot { background: var(--danger); animation: pulse 2s infinite; }
+.cal-cell.has-miska:not(.selected) { box-shadow: inset 0 0 0 1.5px var(--miska); }
+
+/* Legend */
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  font-size: 0.78rem;
+  color: var(--fg-muted);
+  margin: -12px 0 20px;
 }
-.cal-cell .dot + .alert-dot { right: calc(50% - 8px); }
-.cal-cell .dot:has(+ .alert-dot) { left: calc(50% - 8px); right: auto; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); display: inline-block; }
+.legend i.miska { background: var(--miska); }
+.note-item.miska { border-left-color: var(--miska); background: var(--miska-light); }
+.miska-tag {
+  display: inline-block;
+  background: var(--miska);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 10px;
+  margin-bottom: 6px;
+  letter-spacing: 0.02em;
+}
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
@@ -440,12 +469,30 @@ body {
 }
 .sound-banner span { color: var(--fg); }
 .sound-banner[hidden] { display: none !important; }
+
+/* Voice info banner */
+.voice-info {
+  background: var(--today-light);
+  border: 1px solid var(--today);
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  font-size: 0.8rem;
+  color: var(--fg);
+  line-height: 1.5;
+}
+.voice-info a { color: var(--accent); }
+.voice-info[hidden] { display: none !important; }
 </style>
 
 <div class="app">
   <div class="header">
     <h1>Kalendár s Poznámkami</h1>
     <p>Pridajte poznámky, nastavte upozornenia, diktujte hlasom</p>
+  </div>
+
+  <div class="voice-info" id="voiceInfo" hidden>
+    Pre hlasový vstup si otvorte tento súbor priamo v prehliadači (nie cez iframe). Stiahnite <b>calendar-notes.html</b> z GitHub repozitára a otvorte ho lokálne.
   </div>
 
   <div class="sound-banner" id="soundBanner" hidden>
@@ -461,6 +508,7 @@ body {
   </div>
 
   <div class="cal-grid" id="calGrid"></div>
+  <div class="legend"><span><i></i>Moje</span><span><i class="miska"></i>Miškine zápasy</span></div>
 
   <div class="notes-section" id="notesSection">
     <h3>Poznámky — <span class="date-label" id="selectedDateLabel"></span></h3>
@@ -507,6 +555,18 @@ let recognition = null;
 let isListening = false;
 let alertCheckInterval = null;
 let firedAlerts = new Set();
+const PRESET_NOTES = [
+  { date: '2026-11-17', note: { id: 'preset-pohar-zm-2026', text: 'Slovenský pohár žien – štvrťfinále\nFC ViOn Zlaté Moravce – Vráble vs. ŠK Slovan Bratislava\nVýkop 12:00, Zlaté Moravce', time: '12:00', alert: '09:00', created: '2026-11-10T12:46:00+01:00' } },
+  { date: '2027-01-04', note: { id: 'miska-pripravne-start-2027', text: 'Miška – začiatok prípravného obdobia (zima 2027)', time: '', alert: null, cat: 'miska', created: '2026-11-10T15:28:00+01:00' } },
+  { date: '2027-01-09', note: { id: 'miska-volno-9-2027', text: 'Miška – voľný víkend (9./10. 1.)', time: '', alert: null, cat: 'miska', created: '2026-11-10T15:28:00+01:00' } },
+  { date: '2027-01-10', note: { id: 'miska-volno-10-2027', text: 'Miška – voľný víkend (9./10. 1.)', time: '', alert: null, cat: 'miska', created: '2026-11-10T15:28:00+01:00' } },
+  { date: '2027-01-16', note: { id: 'miska-z1-2027', text: 'Miška – 1. prípravný zápas\nÚjpest (Budapešť)', time: '', alert: null, cat: 'miska', created: '2026-11-10T15:28:00+01:00' } },
+  { date: '2027-01-23', note: { id: 'miska-z2-2027', text: 'Miška – 2. prípravný zápas\nSlovácko WU18', time: '', alert: null, cat: 'miska', created: '2026-11-10T15:28:00+01:00' } },
+  { date: '2027-01-27', note: { id: 'miska-z3-2027', text: 'Miška – 3. prípravný zápas\nSúper sa ešte čaká', time: '', alert: null, cat: 'miska', created: '2026-11-10T15:28:00+01:00' } },
+  { date: '2027-01-30', note: { id: 'miska-z4-2027', text: 'Miška – 4. prípravný zápas\nRapid Viedeň', time: '', alert: null, cat: 'miska', created: '2026-11-10T15:28:00+01:00' } },
+  { date: '2027-02-06', note: { id: 'miska-z5-2027', text: 'Miška – 5. prípravný zápas\nLokomotíva Brno', time: '', alert: null, cat: 'miska', created: '2026-11-10T15:28:00+01:00' } },
+  { date: '2027-02-13', note: { id: 'miska-liga-2027', text: 'Miška – ZAČIATOK LIGY\nRužomberok', time: '', alert: null, cat: 'miska', created: '2026-11-10T15:28:00+01:00' } },
+];
 
 function loadNotes() {
   try { notes = JSON.parse(localStorage.getItem('cal-notes') || '{}'); } catch { notes = {}; }
@@ -514,6 +574,13 @@ function loadNotes() {
     const fired = JSON.parse(localStorage.getItem('cal-fired') || '[]');
     firedAlerts = new Set(fired);
   } catch { firedAlerts = new Set(); }
+  let removed = [];
+  try { removed = JSON.parse(localStorage.getItem('cal-removed') || '[]'); } catch {}
+  for (const p of PRESET_NOTES) {
+    if (removed.includes(p.note.id)) continue;
+    const arr = notes[p.date] || (notes[p.date] = []);
+    if (!arr.some(n => n.id === p.note.id)) arr.push(p.note);
+  }
 }
 function saveNotes() {
   try {
@@ -562,7 +629,6 @@ function playAlertSound() {
   try {
     const ctx = audioCtx;
     const now = ctx.currentTime;
-    // Play a pleasant chime sequence
     [0, 0.15, 0.3, 0.6].forEach((delay, i) => {
       const freqs = [880, 1108, 1320, 1760];
       const osc = ctx.createOscillator();
@@ -630,15 +696,17 @@ function renderCalendar() {
     el.textContent = d;
 
     const dayNotes = notes[key] || [];
-    if (dayNotes.length > 0) {
-      const dot = document.createElement('span');
-      dot.className = 'dot';
-      el.appendChild(dot);
-    }
-    if (dayNotes.some(n => n.alert && !firedAlerts.has(n.id))) {
-      const adot = document.createElement('span');
-      adot.className = 'alert-dot';
-      el.appendChild(adot);
+    const hasMine = dayNotes.some(n => n.cat !== 'miska');
+    const hasMiska = dayNotes.some(n => n.cat === 'miska');
+    const hasAlert = dayNotes.some(n => n.alert && !firedAlerts.has(n.id));
+    if (hasMiska) el.classList.add('has-miska');
+    if (hasMine || hasMiska || hasAlert) {
+      const dots = document.createElement('span');
+      dots.className = 'dots';
+      if (hasMine) dots.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
+      if (hasMiska) dots.insertAdjacentHTML('beforeend', '<span class="dot miska"></span>');
+      if (hasAlert) dots.insertAdjacentHTML('beforeend', '<span class="alert-dot"></span>');
+      el.appendChild(dots);
     }
 
     el.onclick = () => {
@@ -666,7 +734,8 @@ function renderNotes() {
   }
 
   list.innerHTML = dayNotes.map((n, i) => `
-    <div class="note-item ${n.alert ? 'has-alert' : ''}">
+    <div class="note-item ${n.alert ? 'has-alert' : ''} ${n.cat === 'miska' ? 'miska' : ''}">
+      ${n.cat === 'miska' ? '<span class="miska-tag">Miškin zápas</span>' : ''}
       <div class="note-text">${escHtml(n.text)}</div>
       <div class="note-meta">
         <span>${n.time || ''} ${n.alert ? `<span class="note-alert-badge">&#128276; ${n.alert}</span>` : ''}</span>
@@ -711,7 +780,15 @@ function addNote() {
 function deleteNote(dateKey, index) {
   if (notes[dateKey]) {
     const note = notes[dateKey][index];
-    if (note) firedAlerts.delete(note.id);
+    if (note) {
+      firedAlerts.delete(note.id);
+      if (PRESET_NOTES.some(p => p.note.id === note.id)) {
+        try {
+          const r = JSON.parse(localStorage.getItem('cal-removed') || '[]');
+          r.push(note.id); localStorage.setItem('cal-removed', JSON.stringify(r));
+        } catch {}
+      }
+    }
     notes[dateKey].splice(index, 1);
     if (notes[dateKey].length === 0) delete notes[dateKey];
     saveNotes();
@@ -788,7 +865,10 @@ function initVoice() {
     isListening = false;
     document.getElementById('voiceBtn').classList.remove('listening');
     if (e.error === 'not-allowed') {
-      document.getElementById('voiceStatus').textContent = 'Mikrofón nebol povolený';
+      document.getElementById('voiceStatus').textContent = 'Mikrofón nie je dostupný v tomto zobrazení';
+      document.getElementById('voiceInfo').hidden = false;
+    } else if (e.error === 'no-speech') {
+      document.getElementById('voiceStatus').textContent = 'Nebola zachytená žiadna reč, skúste znova';
     } else {
       document.getElementById('voiceStatus').textContent = '';
     }
