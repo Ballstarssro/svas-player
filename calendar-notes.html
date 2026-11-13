@@ -193,29 +193,57 @@ body {
   border-radius: 50%;
   background: var(--accent);
 }
-.cal-cell .dot.miska { background: var(--miska); }
-.cal-cell.today .dot:not(.miska) { background: var(--today); }
-.cal-cell.selected .dot:not(.miska) { background: rgba(255,255,255,0.85); }
-.cal-cell.selected .dot.miska { box-shadow: 0 0 0 1.5px #fff; }
+.cal-cell .dot.c-miska { background: var(--miska); }
+.cal-cell .dot.c-blue { background: #3b5bdb; }
+.cal-cell .dot.c-yellow { background: #f59f00; }
+.cal-cell .dot.c-brown { background: #a0522d; }
+.cal-cell .dot.c-green { background: #2f9e44; }
+.cal-cell .dot.c-white { background: #c8c8c8; border: 1px solid #999; }
+.cal-cell.today .dot:not([class*="c-"]) { background: var(--today); }
+.cal-cell.selected .dot { opacity: 0.9; }
 .cal-cell .alert-dot { background: var(--danger); animation: pulse 2s infinite; }
-.cal-cell.has-miska:not(.selected) { box-shadow: inset 0 0 0 1.5px var(--miska); }
 
 /* Legend */
 .legend {
   display: flex;
   justify-content: center;
-  gap: 18px;
-  font-size: 0.78rem;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
   color: var(--fg-muted);
   margin: -12px 0 20px;
 }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); display: inline-block; }
-.legend i.miska { background: var(--miska); }
-.note-item.miska { border-left-color: var(--miska); background: var(--miska-light); }
-.miska-tag {
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.legend i.c-miska { background: var(--miska); }
+.legend i.c-blue { background: #3b5bdb; }
+.legend i.c-yellow { background: #f59f00; }
+.legend i.c-brown { background: #a0522d; }
+.legend i.c-green { background: #2f9e44; }
+.legend i.c-white { background: #c8c8c8; border: 1px solid #999; }
+
+/* Note color styles */
+.note-item.c-miska { border-left-color: var(--miska); background: var(--miska-light); }
+.note-item.c-blue { border-left-color: #3b5bdb; background: #dbe4ff; }
+.note-item.c-yellow { border-left-color: #f59f00; background: #fff3bf; }
+.note-item.c-brown { border-left-color: #a0522d; background: #f0e0d0; }
+.note-item.c-green { border-left-color: #2f9e44; background: #d3f9d8; }
+.note-item.c-white { border-left-color: #999; background: #f8f8f8; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .note-item.c-blue { background: #1a2040; }
+  :root:not([data-theme="light"]) .note-item.c-yellow { background: #302a10; }
+  :root:not([data-theme="light"]) .note-item.c-brown { background: #2a1c10; }
+  :root:not([data-theme="light"]) .note-item.c-green { background: #102a18; }
+  :root:not([data-theme="light"]) .note-item.c-white { background: #252530; border-left-color: #666; }
+}
+:root[data-theme="dark"] .note-item.c-blue { background: #1a2040; }
+:root[data-theme="dark"] .note-item.c-yellow { background: #302a10; }
+:root[data-theme="dark"] .note-item.c-brown { background: #2a1c10; }
+:root[data-theme="dark"] .note-item.c-green { background: #102a18; }
+:root[data-theme="dark"] .note-item.c-white { background: #252530; border-left-color: #666; }
+
+.cat-tag {
   display: inline-block;
-  background: var(--miska);
   color: #fff;
   font-size: 0.68rem;
   font-weight: 700;
@@ -224,6 +252,50 @@ body {
   margin-bottom: 6px;
   letter-spacing: 0.02em;
 }
+.cat-tag.c-miska { background: var(--miska); }
+.cat-tag.c-blue { background: #3b5bdb; }
+.cat-tag.c-yellow { background: #f59f00; color: #333; }
+.cat-tag.c-brown { background: #a0522d; }
+.cat-tag.c-green { background: #2f9e44; }
+.cat-tag.c-white { background: #999; }
+
+/* Color picker */
+.color-picker {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.color-picker-label {
+  font-size: 0.78rem;
+  color: var(--fg-muted);
+  margin-right: 2px;
+}
+.color-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.15s;
+  position: relative;
+}
+.color-swatch:hover { transform: scale(1.15); }
+.color-swatch.active { border-color: var(--fg); transform: scale(1.15); }
+.color-swatch.active::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+.color-swatch.sw-none { background: var(--bg); border: 2px dashed var(--border); }
+.color-swatch.sw-miska { background: var(--miska); }
+.color-swatch.sw-blue { background: #3b5bdb; }
+.color-swatch.sw-yellow { background: #f59f00; }
+.color-swatch.sw-brown { background: #a0522d; }
+.color-swatch.sw-green { background: #2f9e44; }
+.color-swatch.sw-white { background: #e8e8e8; border: 2px solid #999; }
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
@@ -542,7 +614,7 @@ body {
   </div>
 
   <div class="cal-grid" id="calGrid"></div>
-  <div class="legend"><span><i></i>Moje</span><span><i class="miska"></i>Miškine zápasy</span></div>
+  <div class="legend"><span><i class="c-blue"></i>Modrá</span><span><i class="c-miska"></i>Miška</span><span><i class="c-yellow"></i>Žltá</span><span><i class="c-brown"></i>Hnedá</span><span><i class="c-green"></i>Zelená</span><span><i class="c-white"></i>Biela</span></div>
 
   <div class="notes-section" id="notesSection">
     <h3>Poznámky — <span class="date-label" id="selectedDateLabel"></span></h3>
@@ -553,6 +625,16 @@ body {
         <button class="btn-cancel-edit" onclick="cancelEdit()">Zrušiť</button>
       </div>
       <textarea class="note-textarea" id="noteText" placeholder="Napíšte poznámku alebo použite hlas..." rows="3"></textarea>
+      <div class="color-picker">
+        <span class="color-picker-label">Farba:</span>
+        <div class="color-swatch sw-none active" data-cat="" onclick="pickColor(this)" title="Bez farby"></div>
+        <div class="color-swatch sw-miska" data-cat="miska" onclick="pickColor(this)" title="Miška (ružová)"></div>
+        <div class="color-swatch sw-blue" data-cat="blue" onclick="pickColor(this)" title="Modrá"></div>
+        <div class="color-swatch sw-yellow" data-cat="yellow" onclick="pickColor(this)" title="Žltá"></div>
+        <div class="color-swatch sw-brown" data-cat="brown" onclick="pickColor(this)" title="Hnedá"></div>
+        <div class="color-swatch sw-green" data-cat="green" onclick="pickColor(this)" title="Zelená"></div>
+        <div class="color-swatch sw-white" data-cat="white" onclick="pickColor(this)" title="Biela"></div>
+      </div>
       <div class="input-row">
         <input type="time" class="time-input" id="alertTime" title="Čas upozornenia">
         <button class="btn btn-voice" id="voiceBtn" onclick="toggleVoice()">
@@ -595,6 +677,14 @@ let alertCheckInterval = null;
 let firedAlerts = new Set();
 let editingDateKey = null;
 let editingIndex = null;
+let selectedCat = '';
+const CAT_NAMES = { miska: 'Miška', blue: 'Modrá', yellow: 'Žltá', brown: 'Hnedá', green: 'Zelená', white: 'Biela' };
+
+function pickColor(el) {
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  selectedCat = el.dataset.cat;
+}
 const PRESET_NOTES = [
   { date: '2026-11-17', note: { id: 'preset-pohar-zm-2026', text: 'Slovenský pohár žien – štvrťfinále\nFC ViOn Zlaté Moravce – Vráble vs. ŠK Slovan Bratislava\nVýkop 12:00, Zlaté Moravce', time: '12:00', alert: '09:00', created: '2026-11-10T12:46:00+01:00' } },
   { date: '2027-01-04', note: { id: 'miska-pripravne-start-2027', text: 'Miška – začiatok prípravného obdobia (zima 2027)', time: '', alert: null, cat: 'miska', created: '2026-11-10T15:28:00+01:00' } },
@@ -736,17 +826,20 @@ function renderCalendar() {
     el.textContent = d;
 
     const dayNotes = notes[key] || [];
-    const hasMine = dayNotes.some(n => n.cat !== 'miska');
-    const hasMiska = dayNotes.some(n => n.cat === 'miska');
+    const cats = new Set();
+    dayNotes.forEach(n => cats.add(n.cat || ''));
     const hasAlert = dayNotes.some(n => n.alert && !firedAlerts.has(n.id));
-    if (hasMiska) el.classList.add('has-miska');
-    if (hasMine || hasMiska || hasAlert) {
+    if (cats.size > 0 || hasAlert) {
       const dots = document.createElement('span');
       dots.className = 'dots';
-      if (hasMine) dots.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
-      if (hasMiska) dots.insertAdjacentHTML('beforeend', '<span class="dot miska"></span>');
+      const catOrder = ['', 'miska', 'blue', 'yellow', 'brown', 'green', 'white'];
+      for (const c of catOrder) {
+        if (cats.has(c)) {
+          dots.insertAdjacentHTML('beforeend', `<span class="dot ${c ? 'c-' + c : ''}"></span>`);
+        }
+      }
       if (hasAlert) dots.insertAdjacentHTML('beforeend', '<span class="alert-dot"></span>');
-      el.appendChild(dots);
+      if (dots.children.length > 0) el.appendChild(dots);
     }
 
     el.onclick = () => {
@@ -773,9 +866,13 @@ function renderNotes() {
     return;
   }
 
-  list.innerHTML = dayNotes.map((n, i) => `
-    <div class="note-item ${n.alert ? 'has-alert' : ''} ${n.cat === 'miska' ? 'miska' : ''}" ${editingDateKey === selectedDate && editingIndex === i ? 'style="outline:2px solid var(--accent);outline-offset:-2px"' : ''}>
-      ${n.cat === 'miska' ? '<span class="miska-tag">Miškin zápas</span>' : ''}
+  list.innerHTML = dayNotes.map((n, i) => {
+    const cc = n.cat || '';
+    const ccClass = cc ? 'c-' + cc : '';
+    const isEditing = editingDateKey === selectedDate && editingIndex === i;
+    return `
+    <div class="note-item ${n.alert ? 'has-alert' : ''} ${ccClass}" ${isEditing ? 'style="outline:2px solid var(--accent);outline-offset:-2px"' : ''}>
+      ${cc && CAT_NAMES[cc] ? `<span class="cat-tag ${ccClass}">${escHtml(CAT_NAMES[cc])}</span>` : ''}
       <div class="note-text">${escHtml(n.text)}</div>
       <div class="note-meta">
         <span>${n.time || ''} ${n.alert ? `<span class="note-alert-badge">&#128276; ${n.alert}</span>` : ''}</span>
@@ -784,8 +881,8 @@ function renderNotes() {
           <button class="btn btn-delete" onclick="deleteNote('${selectedDate}', ${i})">Odstrániť</button>
         </div>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 }
 
 function escHtml(s) {
@@ -813,6 +910,7 @@ function addNote() {
     text,
     time: now.toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' }),
     alert: alertTime || null,
+    cat: selectedCat || undefined,
     created: now.toISOString()
   };
 
@@ -822,10 +920,25 @@ function addNote() {
 
   document.getElementById('noteText').value = '';
   document.getElementById('alertTime').value = '';
+  resetColorPicker();
 
   renderCalendar();
   renderNotes();
   checkSoundBanner();
+}
+
+function resetColorPicker() {
+  selectedCat = '';
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+  const none = document.querySelector('.color-swatch[data-cat=""]');
+  if (none) none.classList.add('active');
+}
+
+function setColorPicker(cat) {
+  selectedCat = cat || '';
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+  const el = document.querySelector(`.color-swatch[data-cat="${selectedCat}"]`);
+  if (el) el.classList.add('active');
 }
 
 function editNote(dateKey, index) {
@@ -838,6 +951,7 @@ function editNote(dateKey, index) {
 
   document.getElementById('noteText').value = note.text;
   document.getElementById('alertTime').value = note.alert || '';
+  setColorPicker(note.cat || '');
   document.getElementById('editingBanner').hidden = false;
   document.getElementById('addBtnText').textContent = 'Uložiť';
   document.getElementById('noteText').focus();
@@ -853,6 +967,7 @@ function saveEdit() {
   if (dayNotes && dayNotes[editingIndex]) {
     dayNotes[editingIndex].text = text;
     dayNotes[editingIndex].alert = alertTime || null;
+    dayNotes[editingIndex].cat = selectedCat || undefined;
     saveNotes();
   }
 
@@ -867,6 +982,7 @@ function cancelEdit() {
   editingIndex = null;
   document.getElementById('noteText').value = '';
   document.getElementById('alertTime').value = '';
+  resetColorPicker();
   document.getElementById('editingBanner').hidden = true;
   document.getElementById('addBtnText').textContent = 'Pridať';
   renderNotes();
